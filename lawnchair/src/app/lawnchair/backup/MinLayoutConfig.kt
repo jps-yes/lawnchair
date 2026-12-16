@@ -19,6 +19,9 @@
  *   (export also writes "component": "pkg/activity" for exact round-trip)
  *   "pages": [{"items": [
  *     {"type": "app", "package": "...", "label": "...", "cellX": 0, "cellY": 0},
+ *     {"type": "widget", "package": "com.google.android.calendar",
+ *      "labelContains": "schedule", "providerContains": "calendar",
+ *      "cellX": 0, "cellY": 0, "spanX": 7, "spanY": 2},
  *     {"type": "folder", "label": "Finance", "cellX": 0, "cellY": 1,
  *      "items": [{"package": "...", "label": "..."}]}
  *   ]}]
@@ -32,6 +35,7 @@ package app.lawnchair.backup
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.appwidget.AppWidgetManager
 import android.content.pm.LauncherApps
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
@@ -108,6 +112,9 @@ object MinLayoutConfig {
                     cellY: Int,
                     itemType: Int,
                     rank: Int,
+                    spanX: Int = 1,
+                    spanY: Int = 1,
+                    appWidgetProvider: String? = null,
                 ): Int {
                     val id = nextId++
                     it.execSQL(
@@ -116,10 +123,11 @@ object MinLayoutConfig {
                             spanX, spanY, itemType, appWidgetId, icon,
                             appWidgetProvider, modified, restored, profileId,
                             rank, options, appWidgetSource
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, ?, -1, NULL, NULL, ?, 0, ?, ?, 0, -1)""",
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, -1, NULL, ?, ?, 0, ?, ?, 0, -1)""",
                         arrayOf<Any?>(
                             id, title, intentUri, container, screen, cellX, cellY,
-                            itemType, System.currentTimeMillis(), profileId, rank,
+                            spanX, spanY, itemType, appWidgetProvider,
+                            System.currentTimeMillis(), profileId, rank,
                         ),
                     )
                     return id
@@ -172,7 +180,24 @@ object MinLayoutConfig {
                         val item = items.getJSONObject(i)
                         val cellX = item.optInt("cellX", i % columns).coerceIn(0, columns - 1)
                         val cellY = item.optInt("cellY", i / columns).coerceIn(0, rows - 1)
-                        if (item.optString("type") == "folder") {
+                        if (item.optString("type") == "widget") {
+                            // MIN-LAUNCHER: restored-widget row (Nova pattern);
+                            // RestoreDbTask flags it, tap binds/configures.
+                            val provider = resolveWidget(context, item)
+                            if (provider == null) {
+                                unresolved += "widget:" + item.optString("label", item.optString("package"))
+                            } else {
+                                insert(
+                                    item.optString("label", provider.second), null,
+                                    Favorites.CONTAINER_DESKTOP, p, cellX, cellY,
+                                    Favorites.ITEM_TYPE_APPWIDGET, 0,
+                                    item.optInt("spanX", 2).coerceIn(1, columns),
+                                    item.optInt("spanY", 2).coerceIn(1, rows),
+                                    provider.first,
+                                )
+                                imported++
+                            }
+                        } else if (item.optString("type") == "folder") {
                             val folderId = insert(
                                 item.optString("label", "Folder"), null,
                                 Favorites.CONTAINER_DESKTOP, p, cellX, cellY,
@@ -286,7 +311,7 @@ object MinLayoutConfig {
             )
             db.use {
                 it.rawQuery(
-                    "SELECT _id, title, intent, container, screen, cellX, cellY, itemType, rank " +
+                    "SELECT _id, title, intent, container, screen, cellX, cellY, itemType, rank, spanX, spanY, appWidgetProvider " +
                         "FROM favorites ORDER BY container, screen, rank, cellY, cellX",
                     null,
                 ).use { cursor ->
@@ -324,6 +349,18 @@ object MinLayoutConfig {
                                         .put("package", pkg).put("component", compStr)
                                         .put("label", title)
                                         .put("cellX", cellX).put("cellY", cellY),
+                                )
+                            }
+                            container == Favorites.CONTAINER_DESKTOP &&
+                                itemType == Favorites.ITEM_TYPE_APPWIDGET -> {
+                                val page = pagesMap.getOrPut(screen) { JSONArray() }
+                                page.put(
+                                    JSONObject().put("type", "widget")
+                                        .put("package", (cursor.getString(11) ?: "").substringBefore('/'))
+                                        .put("provider", cursor.getString(11) ?: "")
+                                        .put("label", title)
+                                        .put("cellX", cellX).put("cellY", cellY)
+                                        .put("spanX", cursor.getInt(9)).put("spanY", cursor.getInt(10)),
                                 )
                             }
                             container == Favorites.CONTAINER_DESKTOP -> skipped++
@@ -736,14 +773,49 @@ object MinLayoutConfig {
                     .put("component", it.component.flattenToString()),
             )
         }
+        val widgets = JSONArray()
+        AppWidgetManager.getInstance(context).installedProviders.forEach {
+            widgets.put(
+                JSONObject()
+                    .put("label", it.loadLabel(context.packageManager).toString())
+                    .put("package", it.provider.packageName)
+                    .put("provider", it.provider.flattenToString()),
+            )
+        }
         val root = JSONObject()
             .put("version", 2)
             .put("count", apps.size)
             .put("apps", arr)
+            .put("widgets", widgets)
         context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
             out.write(root.toString(2).toByteArray())
         } ?: error("Could not write apps file")
         return apps.size
+    }
+
+    /** MIN-LAUNCHER: resolve widget provider by exact provider, else
+     *  package + providerContains/labelContains, else first of package. */
+    private fun resolveWidget(context: Context, item: JSONObject): Pair<String, String>? {
+        val providers = AppWidgetManager.getInstance(context).installedProviders
+        val exact = item.optString("provider")
+        val pkg = item.optString("package")
+        val pContains = item.optString("providerContains")
+        val lContains = item.optString("labelContains")
+        val match = providers.firstOrNull {
+            it.provider.flattenToString() == exact ||
+                it.provider.flattenToShortString() == exact
+        } ?: providers.filter { it.provider.packageName == pkg }.let { cands ->
+            cands.firstOrNull {
+                pContains.isNotEmpty() &&
+                    it.provider.className.contains(pContains, ignoreCase = true)
+            } ?: cands.firstOrNull {
+                lContains.isNotEmpty() &&
+                    it.loadLabel(context.packageManager)
+                        .contains(lContains, ignoreCase = true)
+            } ?: cands.firstOrNull()
+        } ?: return null
+        return match.provider.flattenToString() to
+            match.loadLabel(context.packageManager).toString()
     }
 
     private fun installedApps(context: Context): List<ResolvedApp> {
