@@ -44,6 +44,17 @@ Debug builds use the standard debug signing key; release signing
 needs a keystore secret in the fork's GitHub Actions settings.
 
 ## Limits
+- Sideload-safe build (MIN-LAUNCHER, 2026-12-16): Play Protect blocked
+  install ("dados confidenciais") over sensitive components, so the
+  github flavour overlay (`github/AndroidManifest.xml`,
+  `tools:node="remove"`) strips the accessibility service,
+  notification listener, device-admin receiver, all-files access and
+  contacts/call/media/SMS permissions. Lost: notification dots,
+  accessibility gestures (double-tap-to-sleep via a11y, lock/recents
+  gestures), device-admin sleep, contact/media search suggestions.
+  Layout JSON import via system file picker still works. Upstream
+  manifests untouched; remove the overlay lines to restore features
+  if distribution ever goes through Play.
 - Full Recents/gesture integration needs QuickSwitch + root
   (see PIXEL-FEATURES.md). Without root it is a normal default-home
   launcher and Pixel Launcher keeps Recents.
