@@ -95,7 +95,7 @@ object MinLayoutConfig {
                             appWidgetProvider, modified, restored, profileId,
                             rank, options, appWidgetSource
                         ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, ?, -1, NULL, NULL, ?, 0, ?, ?, 0, -1)""",
-                        arrayOf(
+                        arrayOf<Any?>(
                             id, title, intentUri, container, screen, cellX, cellY,
                             itemType, System.currentTimeMillis(), profileId, rank,
                         ),
