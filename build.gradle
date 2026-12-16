@@ -288,6 +288,11 @@ android {
     }
 
     sourceSets {
+        // MIN-LAUNCHER: build-type manifests outrank flavour manifests, so
+        // the sideload permission/component stripping overlay lives here.
+        debug { manifest.srcFile "min/AndroidManifest.xml" } // MIN-LAUNCHER
+        release { manifest.srcFile "min/AndroidManifest.xml" } // MIN-LAUNCHER
+
         main {
             res.srcDirs = ['res']
 

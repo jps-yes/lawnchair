@@ -46,7 +46,7 @@ needs a keystore secret in the fork's GitHub Actions settings.
 ## Limits
 - Sideload-safe build (MIN-LAUNCHER, 2026-12-16): Play Protect blocked
   install ("dados confidenciais") over sensitive components, so the
-  github flavour overlay (`github/AndroidManifest.xml`,
+  build-type overlay (`min/AndroidManifest.xml`, wired in build.gradle sourceSets; flavour overlay was outranked by lawn flavour,
   `tools:node="remove"`) strips the accessibility service,
   notification listener, device-admin receiver, all-files access and
   contacts/call/media/SMS permissions. Lost: notification dots,
