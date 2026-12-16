@@ -104,4 +104,21 @@ component → package → exact label → label-contains. Widgets/shortcuts
 are not in schema v1: export counts them in
 `_skippedWidgetsOrShortcuts` instead of dropping silently; re-add
 widgets manually after import (Lawnchair's own backup preserves them).
-`showLabels`/`iconScale` are accepted in schema but not yet applied.
+`showLabels`/`iconScale` are applied (v2).
+
+## Schema v2: all settings + installed apps
+`settings` in the JSON controls every Lawnchair definition, not just
+disposition: friendly aliases (homeIconSizeFactor, drawerColumns,
+folderColumns/Rows, dockLabels, themedIcons, gestureSwipeUp, ...) plus
+raw `settings.datastore` / `settings.sharedPrefs` maps covering all
+119 DataStore keys (PreferenceManager2) and 79 SharedPrefs keys
+(PreferenceManager) known at fork time. Blocked for safety:
+pref_autoLaunchRoot, pref_enableDebugMenu, enable_nightly_auto_updater
+and internal migration keys. Unknown/wrong-type keys are reported in
+the import toast. Export writes every currently-set known key, so
+export -> edit -> import round-trips the full configuration. On
+upstream merge, regenerate the registries in MinLayoutConfig.kt from
+the two PreferenceManager files if prefs were added.
+Backup & restore also has "Export installed apps (JSON)": every
+launchable app as label/package/component, for agent categorisation
+before writing a layout.

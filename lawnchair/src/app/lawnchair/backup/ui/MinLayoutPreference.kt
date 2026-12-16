@@ -35,13 +35,24 @@ fun MinLayoutPreferenceGroup() {
                 val result = withContext(Dispatchers.IO) {
                     MinLayoutConfig.import(context, uri)
                 }
-                val message = if (result.unresolved.isEmpty()) {
+                var message = if (result.unresolved.isEmpty()) {
                     context.getString(R.string.min_import_success, result.imported)
                 } else {
                     context.getString(
                         R.string.min_import_unresolved,
                         result.imported,
                         result.unresolved.joinToString(", "),
+                    )
+                }
+                if (result.appliedSettings > 0) {
+                    message += " " + context.getString(
+                        R.string.min_import_settings, result.appliedSettings,
+                    )
+                }
+                if (result.unknownSettings.isNotEmpty()) {
+                    message += " " + context.getString(
+                        R.string.min_import_unknown_settings,
+                        result.unknownSettings.joinToString(", "),
                     )
                 }
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -78,6 +89,30 @@ fun MinLayoutPreferenceGroup() {
         }
     }
 
+    val appsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            try {
+                val count = withContext(Dispatchers.IO) {
+                    MinLayoutConfig.exportInstalledApps(context, uri)
+                }
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.min_export_apps_success, count),
+                    Toast.LENGTH_LONG,
+                ).show()
+            } catch (t: Throwable) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.min_export_error) + ": " + t.message,
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
+
     PreferenceGroup {
         ClickablePreference(
             label = stringResource(R.string.min_import_layout),
@@ -92,6 +127,11 @@ fun MinLayoutPreferenceGroup() {
             label = stringResource(R.string.min_export_layout),
             subtitle = stringResource(R.string.min_export_layout_description),
             onClick = { exportLauncher.launch("min-layout.json") },
+        )
+        ClickablePreference(
+            label = stringResource(R.string.min_export_apps),
+            subtitle = stringResource(R.string.min_export_apps_description),
+            onClick = { appsLauncher.launch("min-installed-apps.json") },
         )
     }
 }

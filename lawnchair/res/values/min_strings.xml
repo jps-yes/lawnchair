@@ -2,7 +2,7 @@
 <!-- MIN-LAUNCHER: new file, not upstream. Strings for JSON layout config. -->
 <resources>
     <string name="min_import_layout">Import Min layout (JSON)</string>
-    <string name="min_import_layout_description">Apply an agent-editable JSON layout config (grid, dock, pages, folders)</string>
+    <string name="min_import_layout_description">Apply an agent-editable JSON config (grid, dock, pages, folders, all Lawnchair settings)</string>
     <string name="min_export_layout">Export Min layout (JSON)</string>
     <string name="min_export_layout_description">Save the current layout as an editable JSON config</string>
     <string name="min_import_success">Layout imported: %1$d apps</string>
@@ -11,4 +11,9 @@
     <string name="min_export_success">Layout exported</string>
     <string name="min_export_error">Failed to export layout config</string>
     <color name="min_ic_launcher_background">#14213D</color>
+    <string name="min_export_apps">Export installed apps (JSON)</string>
+    <string name="min_export_apps_description">List every launchable app (label, package, component) for agent categorisation</string>
+    <string name="min_export_apps_success">Exported %1$d installed apps</string>
+    <string name="min_import_settings">Settings applied: %1$d.</string>
+    <string name="min_import_unknown_settings">Unknown settings ignored: %1$s</string>
 </resources>
