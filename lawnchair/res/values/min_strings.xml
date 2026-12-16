@@ -10,4 +10,5 @@
     <string name="min_import_error">Failed to import layout config</string>
     <string name="min_export_success">Layout exported</string>
     <string name="min_export_error">Failed to export layout config</string>
+    <color name="min_ic_launcher_background">#14213D</color>
 </resources>

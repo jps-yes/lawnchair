@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MIN-LAUNCHER themed-icon monochrome silhouette of the Roman M. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#000000"
+        android:pathData="M54,16 C37,16 27,29 27,45 L33,45 C33,33 42,23 54,23 C66,23 75,33 75,45 L81,45 C81,29 71,16 54,16 Z M35,42 h8 v34 h-8 Z M65,42 h8 v34 h-8 Z M43,42 L54,60 L65,42 L65,54 L54,71 L43,54 Z M32,39 h14 v4 h-14 Z M62,39 h14 v4 h-14 Z M32,75 h14 v4 h-14 Z M62,75 h14 v4 h-14 Z"/>
+    <path android:strokeColor="#000000" android:strokeWidth="4"
+        android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M38,88 C45,82 50,85 54,88 C58,85 63,82 70,88"/>
+</vector>
