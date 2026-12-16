@@ -29,9 +29,7 @@
     <uses-permission android:name="android.permission.SEND_SMS" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_CALL_LOG" tools:node="remove"/>
 
-    <application android:icon="@drawable/min_ic_launcher"
-        android:roundIcon="@drawable/min_ic_launcher"
-        tools:replace="android:icon,android:roundIcon"> <!-- MIN-LAUNCHER icon -->
+    <application>
         <service android:name="app.lawnchair.LawnchairAccessibilityService" tools:node="remove"/>
         <service android:name="com.android.launcher3.notification.NotificationListener" tools:node="remove"/>
         <receiver android:name="app.lawnchair.gestures.handlers.SleepMethodDeviceAdmin$SleepDeviceAdmin" tools:node="remove"/>
