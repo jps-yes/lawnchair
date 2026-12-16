@@ -17,6 +17,23 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+      # MIN-LAUNCHER: stable signing key from Actions secrets, so updates
+      # install over previous builds (ephemeral runner debug key caused
+      # "app not installed"). Keystore/password never committed; both
+      # files are gitignored upstream (keystore.properties, *.jks).
+      - name: Restore stable signing keystore (MIN-LAUNCHER)
+        env:
+          MIN_KEYSTORE_BASE64: ${{ secrets.MIN_KEYSTORE_BASE64 }}
+          MIN_KEYSTORE_PASSWORD: ${{ secrets.MIN_KEYSTORE_PASSWORD }}
+          MIN_KEY_ALIAS: ${{ secrets.MIN_KEY_ALIAS }}
+        run: |
+          printf '%s' "$MIN_KEYSTORE_BASE64" | base64 -d > min-launcher.jks
+          {
+            echo "storeFile=min-launcher.jks"
+            echo "storePassword=$MIN_KEYSTORE_PASSWORD"
+            echo "keyAlias=$MIN_KEY_ALIAS"
+            echo "keyPassword=$MIN_KEYSTORE_PASSWORD"
+          } > keystore.properties
       - name: Build Min Launcher (github debug)
         run: ./gradlew assembleLawnWithQuickstepGithubDebug --no-daemon
       - uses: actions/upload-artifact@v6

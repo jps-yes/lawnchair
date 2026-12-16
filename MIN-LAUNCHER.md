@@ -122,3 +122,17 @@ the two PreferenceManager files if prefs were added.
 Backup & restore also has "Export installed apps (JSON)": every
 launchable app as label/package/component, for agent categorisation
 before writing a layout.
+
+## Stable signing (2026-12-16)
+CI builds sign with a stable keystore from Actions secrets
+(MIN_KEYSTORE_BASE64 / MIN_KEYSTORE_PASSWORD / MIN_KEY_ALIAS),
+restored to gitignored min-launcher.jks + keystore.properties;
+upstream build.gradle already prefers that over the debug key.
+Signer cert SHA-256:
+44:47:8E:0C:26:01:A2:D4:19:ED:91:02:23:07:50:33:C0:28:8F:3C:D0:46:93:8A:12:33:92:25:53:6F:76:67
+(CN=Min Launcher, valid to 2056). versionCode = upstream base +
+CI run number, monotonic. Builds before this used each runner's
+ephemeral Android Debug key, so the first stable-signed build
+cannot update over them: uninstall once, install, reimport layout.
+After that, updates install in place. Never commit the keystore
+or password; losing the key means another uninstall cycle.
