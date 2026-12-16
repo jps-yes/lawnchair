@@ -651,6 +651,15 @@
     <string name="create_backup_description">Export settings and launcher layout</string>
     <string name="restore_backup_description">Import a previously created backup</string>
     <string name="restore_nova_backup_description">Import layout from a Nova Launcher backup</string>
+    <string name="min_import_layout">Import Min layout (JSON)</string>
+    <string name="min_import_layout_description">Apply an agent-editable JSON layout config (grid, dock, pages, folders)</string>
+    <string name="min_export_layout">Export Min layout (JSON)</string>
+    <string name="min_export_layout_description">Save the current layout as an editable JSON config</string>
+    <string name="min_import_success">Layout imported: %1$d apps</string>
+    <string name="min_import_unresolved">Imported %1$d apps. Not found: %2$s</string>
+    <string name="min_import_error">Failed to import layout config</string>
+    <string name="min_export_success">Layout exported</string>
+    <string name="min_export_error">Failed to export layout config</string>
 
     <!--
 

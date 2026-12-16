@@ -1,0 +1,25 @@
+name: Min Launcher build
+
+on:
+  push:
+    branches: [min-launcher, 16-dev]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build Min Launcher (github debug)
+        run: ./gradlew assembleLawnWithQuickstepGithubDebug --no-daemon
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MinLauncher-apk
+          path: build/outputs/apk/**/*.apk
