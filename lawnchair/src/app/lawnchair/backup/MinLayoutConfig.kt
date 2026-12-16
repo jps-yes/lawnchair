@@ -8,6 +8,7 @@
  *   "name": "João layout",
  *   "grid": {"columns": 5, "rows": 6, "showLabels": true, "iconScale": 1.0},
  *   "dock": [{"type": "app", "package": "com.whatsapp", "label": "WhatsApp"}],
+ *   (export also writes "component": "pkg/activity" for exact round-trip)
  *   "pages": [{"items": [
  *     {"type": "app", "package": "...", "label": "...", "cellX": 0, "cellY": 0},
  *     {"type": "folder", "label": "Finance", "cellX": 0, "cellY": 1,
@@ -106,7 +107,11 @@ object MinLayoutConfig {
                 fun appIntent(item: JSONObject): Pair<String, String> {
                     val label = item.optString("label")
                     val pkg = item.optString("package")
-                    val resolved = resolve(apps, pkg, label)
+                    val component = item.optString("component")
+                    val resolved = apps.firstOrNull {
+                        it.component.flattenToString() == component ||
+                            it.component.flattenToShortString() == component
+                    } ?: resolve(apps, pkg, label)
                     if (resolved == null) {
                         unresolved += label.ifEmpty { pkg }
                         val guessPkg = pkg.ifEmpty { "unknown.minlauncher" }
@@ -241,6 +246,7 @@ object MinLayoutConfig {
         val pagesMap = sortedMapOf<Int, JSONArray>()
         val folderChildren = mutableMapOf<Int, JSONArray>()
         val folders = mutableListOf<Triple<Int, Int, JSONObject>>()
+        var skipped = 0
 
         if (dbFile.exists()) {
             val db = SQLiteDatabase.openDatabase(
@@ -263,15 +269,15 @@ object MinLayoutConfig {
                         val cellX = cursor.getInt(5)
                         val cellY = cursor.getInt(6)
                         val itemType = cursor.getInt(7)
-                        val pkg = intentUri?.let { u ->
-                            runCatching {
-                                Intent.parseUri(u, 0).component?.packageName
-                            }.getOrNull()
-                        } ?: ""
+                        val comp = intentUri?.let { u ->
+                            runCatching { Intent.parseUri(u, 0).component }.getOrNull()
+                        }
+                        val pkg = comp?.packageName ?: ""
+                        val compStr = comp?.flattenToString() ?: ""
                         when {
                             container == Favorites.CONTAINER_HOTSEAT -> dock.put(
                                 JSONObject().put("type", "app")
-                                    .put("package", pkg).put("label", title),
+                                    .put("package", pkg).put("component", compStr).put("label", title),
                             )
                             container == Favorites.CONTAINER_DESKTOP &&
                                 itemType == Favorites.ITEM_TYPE_FOLDER -> {
@@ -280,18 +286,21 @@ object MinLayoutConfig {
                                     .put("cellX", cellX).put("cellY", cellY)
                                 folders += Triple(id, screen, folder)
                             }
-                            container == Favorites.CONTAINER_DESKTOP -> {
+                            container == Favorites.CONTAINER_DESKTOP &&
+                                itemType == Favorites.ITEM_TYPE_APPLICATION -> {
                                 val page = pagesMap.getOrPut(screen) { JSONArray() }
                                 page.put(
                                     JSONObject().put("type", "app")
-                                        .put("package", pkg).put("label", title)
+                                        .put("package", pkg).put("component", compStr)
+                                        .put("label", title)
                                         .put("cellX", cellX).put("cellY", cellY),
                                 )
                             }
+                            container == Favorites.CONTAINER_DESKTOP -> skipped++
                             container >= 0 -> {
                                 val children = folderChildren.getOrPut(container) { JSONArray() }
                                 children.put(
-                                    JSONObject().put("package", pkg).put("label", title),
+                                    JSONObject().put("package", pkg).put("component", compStr).put("label", title),
                                 )
                             }
                         }
@@ -305,12 +314,12 @@ object MinLayoutConfig {
         }
         root.put("dock", dock)
         val pages = JSONArray()
-        if (pagesMap.isEmpty()) {
-            pages.put(JSONObject().put("items", JSONArray()))
-        } else {
-            pagesMap.values.forEach { pages.put(JSONObject().put("items", it)) }
+        val maxScreen = pagesMap.keys.maxOrNull() ?: 0
+        for (screen in 0..maxScreen) {
+            pages.put(JSONObject().put("items", pagesMap[screen] ?: JSONArray()))
         }
         root.put("pages", pages)
+        if (skipped > 0) root.put("_skippedWidgetsOrShortcuts", skipped)
 
         context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
             out.write(root.toString(2).toByteArray())

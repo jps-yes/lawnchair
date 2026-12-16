@@ -1,0 +1,49 @@
+# MIN-LAUNCHER: new file, not upstream.
+# Weekly check for upstream Lawnchair 16-dev updates. If upstream moved,
+# merge it into a sync branch and open a PR into min-launcher for review.
+# On merge conflict, open an issue instead (manual merge per MIN-LAUNCHER.md).
+name: Min upstream sync check
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: min-launcher
+          fetch-depth: 0
+      - name: Merge upstream 16-dev into sync branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/LawnchairLauncher/lawnchair.git
+          git fetch upstream 16-dev
+          if git merge-base --is-ancestor upstream/16-dev HEAD; then
+            echo "Already up to date with upstream 16-dev."
+            exit 0
+          fi
+          BRANCH="sync/upstream-$(date -u +%Y%m%d)"
+          git checkout -b "$BRANCH"
+          if git merge --no-edit upstream/16-dev; then
+            git push origin "$BRANCH"
+            gh pr create --base min-launcher --head "$BRANCH" \
+              --title "Sync upstream Lawnchair 16-dev ($(date -u +%Y-%m-%d))" \
+              --body "Automated upstream merge. Review conflict hotspots in MIN-LAUNCHER.md, let Min Launcher build CI pass, then merge."
+          else
+            git merge --abort
+            gh issue create \
+              --title "Upstream sync conflict ($(date -u +%Y-%m-%d))" \
+              --body "Merging LawnchairLauncher/lawnchair 16-dev into min-launcher conflicts. Manual merge per MIN-LAUNCHER.md (hotspots: build.gradle, settings.gradle, BackupAndRestorePreference.kt)."
+          fi

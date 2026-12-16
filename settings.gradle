@@ -8,7 +8,7 @@ pluginManagement {
             }
         }
         gradlePluginPortal()
-        mavenCentral()
+        mavenCentral() // MIN-LAUNCHER: licensee plugin marker lives on Maven Central
     }
 }
 

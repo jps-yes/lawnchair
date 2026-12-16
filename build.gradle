@@ -227,7 +227,7 @@ android {
 
         debug {
             applicationIdSuffix ".debug"
-            resValue("string", "derived_app_name", "Min Launcher (Debug)")
+            resValue("string", "derived_app_name", "Min Launcher (Debug)" // MIN-LAUNCHER)
 
             manifestPlaceholders.quickstepMinSdk = "0"
             manifestPlaceholders.quickstepMaxSdk = "100000"
@@ -236,7 +236,7 @@ android {
         }
 
         release {
-            resValue("string", "derived_app_name", "Min Launcher")
+            resValue("string", "derived_app_name", "Min Launcher") // MIN-LAUNCHER
             minifyEnabled true
             shrinkResources true
             pseudoLocalesEnabled false
@@ -267,7 +267,7 @@ android {
         }
 
         github {
-            applicationId 'pt.jsilva.minlauncher'
+            applicationId 'pt.jsilva.minlauncher' // MIN-LAUNCHER
             dimension "channel"
         }
 
@@ -349,7 +349,7 @@ androidComponents {
     onVariants(selector().all()) { variant ->
         def channel = variant.productFlavors.last().second
         variant.outputs.forEach { output ->
-            output.outputFileName.set("MinLauncher.${output.versionName.get()}.$channel.${variant.buildType}.apk")
+            output.outputFileName.set("MinLauncher.${output.versionName.get()}.$channel.${variant.buildType}.apk" // MIN-LAUNCHER)
         }
 
         // Lawnchair-TODO: A better way to sync proto file to the IDE preventing missing or outdated result. Please remove if this is the best solution we have right now

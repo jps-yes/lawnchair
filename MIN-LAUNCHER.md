@@ -49,3 +49,48 @@ needs a keystore secret in the fork's GitHub Actions settings.
   launcher and Pixel Launcher keeps Recents.
 - Push to jps-yes/lawnchair needs João's GitHub auth (fine-grained
   PAT via secure entry or device login) — never a password in chat.
+
+## Staying mergeable with upstream (priority)
+Design rule: Min changes live in NEW files wherever possible; edits to
+upstream files are few, small, and tagged `MIN-LAUNCHER` (grep for it).
+New files: `MinLayoutConfig.kt`, `backup/ui/MinLayoutPreference.kt`,
+`res/values/min_strings.xml`, `.github/workflows/min-*.yml`,
+`MIN-LAUNCHER.md`, `PIXEL-FEATURES.md`.
+Upstream files touched (conflict hotspots, in order):
+1. `build.gradle` — 4 one-line rebrand edits (app name, applicationId,
+   APK filename). Conflict only if upstream renames flavours/build types.
+2. `lawnchair/.../BackupAndRestorePreference.kt` — 2 lines (import +
+   `MinLayoutPreferenceGroup()` call). Conflict only if upstream
+   restructures Backup & restore settings.
+3. `settings.gradle` — 1 line (`mavenCentral()` in pluginManagement;
+   drop it if upstream adds it themselves).
+Everything else is upstream code untouched. When adding Min features,
+prefer a new file + one tagged call site over editing upstream logic.
+
+### Merge procedure (manual)
+```
+git remote add upstream https://github.com/LawnchairLauncher/lawnchair.git # once
+git fetch upstream 16-dev
+git checkout min-launcher
+git merge upstream/16-dev   # resolve hotspots above, keep MIN-LAUNCHER lines
+git push fork min-launcher  # CI (min-launcher.yml) must pass
+```
+Automated: `.github/workflows/min-upstream-sync.yml` runs Mondays
+06:17 UTC (and manually via workflow_dispatch): if upstream moved it
+merges into `sync/upstream-YYYYMMDD` and opens a PR into
+`min-launcher`; on conflict it opens an issue instead. Review the PR,
+wait for Min Launcher build CI, then merge. Note: scheduled workflows
+only run from the repository's DEFAULT branch — if `min-launcher` is
+not default, set it as default in GitHub Settings → Branches, or run
+the workflow manually. Also GitHub disables schedules in forks until
+enabled in the Actions tab.
+
+## Config round-trip
+Export writes grid (columns/rows from prefs), dock (ordered), pages
+(empty pages preserved), folders with ordered children, and per app
+`package` + exact `component` + `label` + cell. Import resolves
+component → package → exact label → label-contains. Widgets/shortcuts
+are not in schema v1: export counts them in
+`_skippedWidgetsOrShortcuts` instead of dropping silently; re-add
+widgets manually after import (Lawnchair's own backup preserves them).
+`showLabels`/`iconScale` are accepted in schema but not yet applied.
